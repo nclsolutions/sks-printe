@@ -82,7 +82,7 @@
               </label>
               <div class="total">Total: Rs. <span id="totalAmount">10.00</span></div>
               <div class="actions">
-                <button class="primary" type="submit">Save & Print Receipt</button>
+                <button class="primary" type="submit">Save Job / Prepare Sheet</button>
                 <button id="resetButton" class="secondary" type="button">Clear</button>
               </div>
             </form>
@@ -144,20 +144,26 @@
   </div>
 
   <div id="receipt" class="receipt hidden">
-    <h2>SKS PRINTE</h2>
-    <p>Photo Copy Receipt</p>
-    <hr>
-    <p>Job: <span id="rJob"></span></p>
-    <p>Date: <span id="rDate"></span></p>
-    <p>Customer: <span id="rCustomer"></span></p>
-    <p>Phone: <span id="rPhone"></span></p>
-    <p>Service: <span id="rService"></span></p>
-    <p>Size: <span id="rSize"></span></p>
-    <p>Pages: <span id="rPages"></span></p>
-    <p>Copies: <span id="rCopies"></span></p>
-    <p>Price/page: Rs. <span id="rPrice"></span></p>
-    <hr>
-    <h3>Total: Rs. <span id="rTotal"></span></h3>
+    <img class="receipt-logo" src="sks-printe-wordmark-clear.jpeg" alt="SKS PRINTE">
+    <p class="receipt-title">JOB / RECEIPT DETAILS</p>
+    <table class="receipt-details">
+      <tbody>
+        <tr><th>Job</th><td id="rJob"></td></tr>
+        <tr><th>Date</th><td id="rDate"></td></tr>
+        <tr><th>Customer</th><td id="rCustomer"></td></tr>
+        <tr><th>Phone</th><td id="rPhone"></td></tr>
+        <tr><th>Service</th><td id="rService"></td></tr>
+        <tr><th>Paper size</th><td id="rSize"></td></tr>
+        <tr><th>Pages</th><td id="rPages"></td></tr>
+        <tr><th>Copies</th><td id="rCopies"></td></tr>
+        <tr><th>Price/page</th><td>Rs. <span id="rPrice"></span></td></tr>
+      </tbody>
+    </table>
+    <div class="receipt-total">TOTAL: Rs. <span id="rTotal"></span></div>
+  </div>
+  <div id="receiptActions" class="receipt-actions hidden">
+    <button id="printReceiptButton" class="primary" type="button">Print One Sheet</button>
+    <button id="saveReceiptPdfButton" class="secondary" type="button">Save Receipt PDF</button>
   </div>
   <script type="module" src="app.js"></script>
 </body>

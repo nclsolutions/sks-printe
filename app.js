@@ -219,9 +219,42 @@ document.querySelector("#jobForm").addEventListener("submit", async event => {
   document.querySelector("#rPrice").textContent = formatMoney(job.price);
   document.querySelector("#rTotal").textContent = formatMoney(job.total);
   document.querySelector("#receipt").classList.remove("hidden");
-  window.print();
-  document.querySelector("#receipt").classList.add("hidden");
+  document.querySelector("#receiptActions").classList.remove("hidden");
   renderHistory();
+});
+
+document.querySelector("#printReceiptButton").addEventListener("click", () => window.print());
+
+document.querySelector("#saveReceiptPdfButton").addEventListener("click", () => {
+  if (!window.jspdf) return alert("PDF library unavailable.");
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF("p", "mm", "a4");
+  pdf.setFontSize(18);
+  pdf.text("SKS PRINTE", 105, 18, { align: "center" });
+  pdf.setFontSize(13);
+  pdf.text("JOB / RECEIPT DETAILS", 105, 28, { align: "center" });
+  const fields = [
+    ["Job", document.querySelector("#rJob").textContent],
+    ["Date", document.querySelector("#rDate").textContent],
+    ["Customer", document.querySelector("#rCustomer").textContent],
+    ["Phone", document.querySelector("#rPhone").textContent],
+    ["Service", document.querySelector("#rService").textContent],
+    ["Paper size", document.querySelector("#rSize").textContent],
+    ["Pages", document.querySelector("#rPages").textContent],
+    ["Copies", document.querySelector("#rCopies").textContent],
+    ["Price/page", `Rs. ${document.querySelector("#rPrice").textContent}`],
+    ["Total", `Rs. ${document.querySelector("#rTotal").textContent}`]
+  ];
+  let y = 42;
+  fields.forEach(([label, value]) => {
+    pdf.rect(18, y - 7, 174, 12);
+    pdf.setFont(undefined, "bold");
+    pdf.text(label, 22, y);
+    pdf.setFont(undefined, "normal");
+    pdf.text(String(value), 82, y);
+    y += 14;
+  });
+  pdf.save(`SKS-PRINTE-${document.querySelector("#rJob").textContent}.pdf`);
 });
 
 async function loadLiveJobs() {
