@@ -1,6 +1,10 @@
 const STORAGE_KEY = "sks_printe_jobs";
 const USERS_KEY = "sks_printe_users";
 const WEBSITE_URL = "https://nclsolutions.github.io/ncl-solutions-store/";
+const supabase = window.supabase?.createClient(
+  window.SKS_SUPABASE_CONFIG.url,
+  window.SKS_SUPABASE_CONFIG.anonKey
+);
 const SERVICE_PRICES = {
   "Black & White Photocopy": 20,
   "Black & White Printout": 30,
@@ -116,16 +120,27 @@ document.querySelector("#registerForm").addEventListener("submit", event => {
   const password = document.querySelector("#registerPassword").value;
   if (!name || !username || !password) return alert("Please complete all registration fields.");
   if (password.length < 4) return alert("Password must be at least 4 characters.");
-  const users = getUsers();
-  if (users.some(user => user.username === username)) return alert("Username already registered.");
-  users.push({ name, username, password });
-  saveUsers(users);
+  registerLive(name, username, password);
+});
+
+async function registerLive(name, username, password) {
+  if (!supabase) return alert("Live service unavailable.");
+  const email = `${username}@sksprinte.local`;
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) return alert(error.message);
+  if (!data.user) return alert("Registration requires email confirmation.");
+  const { error: profileError } = await supabase.from("profiles").upsert({
+    id: data.user.id,
+    name,
+    username
+  });
+  if (profileError) return alert(profileError.message);
   alert("Registration successful. Please login.");
   loginScreen.classList.add("show-login");
   document.querySelector("#loginUser").value = username;
   document.querySelector("#loginPassword").value = "";
   document.querySelector("#loginPassword").focus();
-});
+}
 
 document.querySelector("#showLoginButton").addEventListener("click", () => loginScreen.classList.add("show-login"));
 document.querySelector("#showRegisterButton").addEventListener("click", () => loginScreen.classList.remove("show-login"));
@@ -134,13 +149,21 @@ document.querySelector("#loginForm").addEventListener("submit", event => {
   event.preventDefault();
   const username = document.querySelector("#loginUser").value.trim().toLowerCase();
   const password = document.querySelector("#loginPassword").value;
-  const user = getUsers().find(item => item.username === username && item.password === password);
-  if (user) {
-    sessionStorage.setItem("sks_printe_current_user", JSON.stringify(user));
-    loginScreen.classList.add("hidden");
-    app.classList.remove("hidden");
-  } else alert("Invalid username or password.");
+  loginLive(username, password);
 });
+
+async function loginLive(username, password) {
+  if (!supabase) return alert("Live service unavailable.");
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: `${username}@sksprinte.local`,
+    password
+  });
+  if (error) return alert(error.message);
+  sessionStorage.setItem("sks_printe_current_user", JSON.stringify(data.user));
+  loginScreen.classList.add("hidden");
+  app.classList.remove("hidden");
+  await loadLiveJobs();
+}
 
 document.querySelector("#logoutButton").addEventListener("click", () => {
   app.classList.add("hidden");
@@ -168,11 +191,12 @@ document.querySelector("#resetButton").addEventListener("click", () => {
 function deleteJob(jobId) {
   if (!confirm(`Delete job ${jobId}?`)) return;
   saveJobs(getJobs().filter(job => job.id !== jobId));
+  if (supabase) supabase.from("jobs").delete().eq("id", jobId).then(() => loadLiveJobs());
   renderHistory();
   renderReport();
 }
 
-document.querySelector("#jobForm").addEventListener("submit", event => {
+document.querySelector("#jobForm").addEventListener("submit", async event => {
   event.preventDefault();
   const pages = Number(document.querySelector("#pages").value);
   const copies = Number(document.querySelector("#copies").value);
@@ -204,6 +228,25 @@ document.querySelector("#jobForm").addEventListener("submit", event => {
   const jobs = getJobs();
   jobs.push(job);
   saveJobs(jobs);
+  if (supabase) {
+    const user = (await supabase.auth.getUser()).data.user;
+    const { error } = await supabase.from("jobs").insert({
+      id: job.id,
+      customer: job.customer,
+      phone: job.phone,
+      service: job.service,
+      size: job.size,
+      pages: job.pages,
+      copies: job.copies,
+      price: job.price,
+      total: job.total,
+      date: job.date,
+      date_key: job.dateKey,
+      time: job.time,
+      created_by: user?.id
+    });
+    if (error) alert(`Live save failed: ${error.message}`);
+  }
 
   document.querySelector("#rJob").textContent = job.id;
   document.querySelector("#rDate").textContent = `${job.date} ${job.time}`;
@@ -220,6 +263,47 @@ document.querySelector("#jobForm").addEventListener("submit", event => {
   document.querySelector("#receipt").classList.add("hidden");
   renderHistory();
 });
+
+async function loadLiveJobs() {
+  if (!supabase) return;
+  const { data, error } = await supabase.from("jobs").select("*").order("created_at", { ascending: false });
+  if (error) {
+    console.error(error);
+    return;
+  }
+  const liveJobs = (data || []).map(job => ({
+    id: job.id,
+    customer: job.customer || "",
+    phone: job.phone || "",
+    service: job.service,
+    size: job.size,
+    pages: job.pages,
+    copies: job.copies,
+    price: job.price,
+    total: job.total,
+    date: job.date,
+    dateKey: job.date_key,
+    time: job.time
+  }));
+  saveJobs(liveJobs);
+  renderHistory();
+  renderReport();
+}
+
+if (supabase) {
+  supabase.channel("sks-printe-live").on(
+    "postgres_changes",
+    { event: "*", schema: "public", table: "jobs" },
+    () => loadLiveJobs()
+  ).subscribe();
+  supabase.auth.getSession().then(({ data }) => {
+    if (data.session) {
+      loginScreen.classList.add("hidden");
+      app.classList.remove("hidden");
+      loadLiveJobs();
+    }
+  });
+}
 
 document.querySelector("#whatsappButton").addEventListener("click", () => {
   const phone = normalizedPhone();
