@@ -160,11 +160,19 @@ async function registerLive(name, email, username, password) {
     username
   });
   if (profileError) {
-    errorBox.textContent = profileError.message;
-    errorBox.hidden = false;
-    return;
+    if (profileError.code === "42501" || /permission denied/i.test(profileError.message)) {
+      localStorage.setItem("sks_printe_pending_profile", JSON.stringify({ id: data.user.id, name, username }));
+      errorBox.textContent = "Account created. Profile permissions are syncing; please login now.";
+      errorBox.hidden = false;
+    } else {
+      errorBox.textContent = profileError.message;
+      errorBox.hidden = false;
+      return;
+    }
+  } else {
+    localStorage.removeItem("sks_printe_pending_profile");
   }
-  alert("Registration successful. Please login.");
+  alert(profileError ? "Account created. Please login." : "Registration successful. Please login.");
   loginScreen.classList.add("show-login");
   document.querySelector("#loginUser").value = email;
   document.querySelector("#loginPassword").value = "";
@@ -189,6 +197,12 @@ async function loginLive(email, password) {
   });
   if (error) return alert(error.message);
   sessionStorage.setItem("sks_printe_current_user", JSON.stringify(data.user));
+  const pendingProfile = JSON.parse(localStorage.getItem("sks_printe_pending_profile") || "null");
+  if (pendingProfile && pendingProfile.id === data.user.id) {
+    const { error: profileError } = await sksSupabase.from("profiles").upsert(pendingProfile);
+    if (profileError && profileError.code !== "42501") alert(profileError.message);
+    if (!profileError) localStorage.removeItem("sks_printe_pending_profile");
+  }
   loginScreen.classList.add("hidden");
   app.classList.remove("hidden");
   await loadLiveJobs();
