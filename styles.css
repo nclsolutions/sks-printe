@@ -23,6 +23,7 @@ body { margin: 0; font-family: Segoe UI, Arial, sans-serif; background: var(--bg
 .login-card p { text-align: center; margin-top: 4px; color: #64748b; }
 .login-card small { display: block; text-align: center; margin-top: 12px; color: #64748b; }
 .login-card.text-button, .text-button { width: 100%; border: 0; background: transparent; color: var(--blue); margin-top: 10px; }
+.form-error { color: #b42318; background: #fff1f0; border: 1px solid #fda29b; border-radius: 6px; padding: 8px; font-size: 13px; }
 #loginForm { display: none; }
 #loginScreen.show-login #registerForm { display: none; }
 #loginScreen.show-login #loginForm { display: block; }

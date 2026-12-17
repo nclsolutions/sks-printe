@@ -125,16 +125,45 @@ document.querySelector("#registerForm").addEventListener("submit", event => {
 });
 
 async function registerLive(name, email, username, password) {
-  if (!sksSupabase) return alert("Live service unavailable.");
-  const { data, error } = await sksSupabase.auth.signUp({ email, password });
-  if (error) return alert(error.message);
-  if (!data.user) return alert("Registration requires email confirmation.");
+  const errorBox = document.querySelector("#registerError");
+  errorBox.hidden = true;
+  if (!sksSupabase) {
+    errorBox.textContent = "Live registration service is unavailable.";
+    errorBox.hidden = false;
+    return;
+  }
+  const submitButton = document.querySelector("#registerForm button[type='submit']");
+  submitButton.disabled = true;
+  submitButton.textContent = "Registering...";
+  const { data, error } = await sksSupabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: location.href }
+  });
+  submitButton.disabled = false;
+  submitButton.textContent = "Register";
+  if (error) {
+    errorBox.textContent = error.status === 429 || error.code === "over_email_send_rate_limit"
+      ? "Too many registration emails. Please wait a few minutes and try again, or use an already verified account."
+      : error.message;
+    errorBox.hidden = false;
+    return;
+  }
+  if (!data.user) {
+    errorBox.textContent = "Registration requires email confirmation.";
+    errorBox.hidden = false;
+    return;
+  }
   const { error: profileError } = await sksSupabase.from("profiles").upsert({
     id: data.user.id,
     name,
     username
   });
-  if (profileError) return alert(profileError.message);
+  if (profileError) {
+    errorBox.textContent = profileError.message;
+    errorBox.hidden = false;
+    return;
+  }
   alert("Registration successful. Please login.");
   loginScreen.classList.add("show-login");
   document.querySelector("#loginUser").value = email;
