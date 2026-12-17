@@ -192,10 +192,18 @@ async function registerLive(name, email, username, password) {
 
 document.querySelector("#showLoginButton").addEventListener("click", () => loginScreen.classList.add("show-login"));
 document.querySelector("#showRegisterButton").addEventListener("click", () => loginScreen.classList.remove("show-login"));
+document.querySelector("#forgotPasswordButton").addEventListener("click", async () => {
+  const email = document.querySelector("#loginUser").value.trim().toLowerCase();
+  if (!email) return alert("Enter your registered email first.");
+  const { error } = await sksSupabase.auth.resetPasswordForEmail(email, {
+    redirectTo: location.href.split("?")[0]
+  });
+  alert(error ? error.message : "Password reset email sent. Check your inbox/spam folder.");
+});
 
 document.querySelector("#loginForm").addEventListener("submit", event => {
   event.preventDefault();
-  const email = document.querySelector("#loginUser").value.trim();
+  const email = document.querySelector("#loginUser").value.trim().toLowerCase();
   const password = document.querySelector("#loginPassword").value;
   loginLive(email, password);
 });
@@ -206,7 +214,14 @@ async function loginLive(email, password) {
     email,
     password
   });
-  if (error) return alert(error.message);
+  if (error) {
+    if (error.code === "invalid_credentials") {
+      alert("Invalid login credentials. Check the email/password or use “Forgot password?” to reset.");
+    } else {
+      alert(error.message);
+    }
+    return;
+  }
   sessionStorage.setItem("sks_printe_current_user", JSON.stringify(data.user));
   const pendingProfile = JSON.parse(localStorage.getItem("sks_printe_pending_profile") || "null");
   if (pendingProfile && pendingProfile.id === data.user.id) {
