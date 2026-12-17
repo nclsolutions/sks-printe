@@ -152,6 +152,9 @@ async function registerLive(name, email, username, password) {
   if (!data.user) {
     errorBox.textContent = "Registration requires email confirmation.";
     errorBox.hidden = false;
+    loginScreen.classList.add("show-login");
+    document.querySelector("#loginUser").value = email;
+    document.querySelector("#loginPassword").focus();
     return;
   }
   const { error: profileError } = await sksSupabase.from("profiles").upsert({
@@ -172,7 +175,7 @@ async function registerLive(name, email, username, password) {
   } else {
     localStorage.removeItem("sks_printe_pending_profile");
   }
-  alert(profileError ? "Account created. Please login." : "Registration successful. Please login.");
+  await sksSupabase.auth.signOut();
   loginScreen.classList.add("show-login");
   document.querySelector("#loginUser").value = email;
   document.querySelector("#loginPassword").value = "";
