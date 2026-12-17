@@ -3,7 +3,15 @@ const USERS_KEY = "sks_printe_users";
 const WEBSITE_URL = "https://nclsolutions.github.io/ncl-solutions-store/";
 const sksSupabase = window.supabase?.createClient(
   window.SKS_SUPABASE_CONFIG.url,
-  window.SKS_SUPABASE_CONFIG.anonKey
+  window.SKS_SUPABASE_CONFIG.anonKey,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storageKey: "sks-printe-auth"
+    }
+  }
 );
 const SERVICE_PRICES = {
   "Black & White Photocopy": 20,
