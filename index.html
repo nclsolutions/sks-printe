@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="si">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SKS Printe - Photo Copy Billing</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div id="loginScreen" class="login-screen">
+    <form id="loginForm" class="login-card">
+      <h1 class="login-brand"><img src="sks-printe-logo-transparent.png" alt="SKS PRINTE logo"></h1>
+      <p>Photo Copy Billing System</p>
+      <label>Username
+        <input id="loginUser" autocomplete="username" placeholder="Enter username">
+      </label>
+      <label>Password
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter password">
+      </label>
+      <button class="primary" type="submit">Login</button>
+      <small>Default: admin / admin</small>
+    </form>
+  </div>
+
+  <div id="app" class="app hidden">
+    <header>
+      <div class="brand">
+        <img src="sks-printe-logo-transparent.png" alt="SKS PRINTE logo">
+        <div>
+          <h1>SKS PRINTE</h1>
+          <p>Photo Copy Billing</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="todayLabel"></span>
+        <button id="logoutButton" class="secondary">Logout</button>
+      </div>
+    </header>
+
+    <nav>
+      <button class="nav-button active" data-view="billing">Billing</button>
+      <button class="nav-button" data-view="history">History</button>
+      <button class="nav-button" data-view="report">Daily Report</button>
+    </nav>
+
+    <main>
+      <section id="billingView" class="view">
+        <div class="grid">
+          <div class="card">
+            <h2>New Photo Copy Job</h2>
+            <form id="jobForm">
+              <label>Customer name
+                <input id="customerName" placeholder="Optional">
+              </label>
+              <label>Phone number
+                <input id="customerPhone" type="tel" placeholder="07XXXXXXXX">
+              </label>
+              <label>Service
+                <select id="service">
+                  <option value="Black & White Photocopy">Black & White Photocopy - Rs.20</option>
+                  <option value="Black & White Printout">Black & White Printout - Rs.30</option>
+                  <option value="Colour Photocopy">Colour Photocopy - Rs.40</option>
+                  <option value="Colour Printout">Colour Printout - Rs.50</option>
+                </select>
+              </label>
+              <fieldset>
+                <legend>Paper size</legend>
+                <div class="choice-row">
+                  <label class="choice"><input type="radio" name="paperSize" value="A4" checked> A4</label>
+                  <label class="choice"><input type="radio" name="paperSize" value="A5"> A5</label>
+                </div>
+              </fieldset>
+              <div class="form-row">
+                <label>Pages
+                  <input id="pages" type="number" min="1" value="1" required>
+                </label>
+                <label>Copies
+                  <input id="copies" type="number" min="1" value="1" required>
+                </label>
+              </div>
+              <label>Price per page (Rs.)
+                <input id="pricePerPage" type="number" min="0" step="0.01" value="20" readonly>
+              </label>
+              <div class="total">Total: Rs. <span id="totalAmount">10.00</span></div>
+              <div class="actions">
+                <button class="primary" type="submit">Save & Print Receipt</button>
+                <button id="resetButton" class="secondary" type="button">Clear</button>
+              </div>
+            </form>
+            <div class="message-actions">
+              <button id="whatsappButton" class="primary" type="button">Send WhatsApp</button>
+              <button id="smsButton" class="secondary" type="button">Normal SMS</button>
+            </div>
+            <div class="website-box">
+              <span id="websiteLink">https://nclsolutions.github.io/ncl-solutions-store/</span>
+              <button id="copyWebsiteButton" class="secondary" type="button">Copy website link</button>
+            </div>
+          </div>
+          <div class="card quick">
+            <h2>Quick Total</h2>
+            <div class="quick-total">Rs. <span id="quickTotal">10.00</span></div>
+            <p id="quickDetail">Photocopy - A4 - 1 page x 1 copy</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="historyView" class="view hidden">
+        <div class="card">
+          <div class="section-head">
+            <h2>Job History</h2>
+            <input id="historySearch" placeholder="Search customer or job">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Job</th><th>Customer</th><th>Phone</th><th>Service</th><th>Size</th><th>Pages</th><th>Copies</th><th>Total</th><th>Action</th></tr></thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="reportView" class="view hidden">
+        <div class="card">
+          <div class="section-head">
+            <h2>Daily Report</h2>
+            <div class="report-actions">
+              <input id="reportDate" type="date">
+              <button id="savePdfButton" class="primary" type="button">Save Daily PDF</button>
+            </div>
+          </div>
+          <div class="stats">
+            <div><span id="reportJobs">0</span><small>Jobs</small></div>
+            <div><span id="reportPages">0</span><small>Pages</small></div>
+            <div><span id="reportSales">Rs. 0.00</span><small>Sales</small></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Job</th><th>Service</th><th>Size</th><th>Pages</th><th>Copies</th><th>Total</th><th>Action</th></tr></thead>
+              <tbody id="reportBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="receipt" class="receipt hidden">
+    <h2>SKS PRINTE</h2>
+    <p>Photo Copy Receipt</p>
+    <hr>
+    <p>Job: <span id="rJob"></span></p>
+    <p>Date: <span id="rDate"></span></p>
+    <p>Customer: <span id="rCustomer"></span></p>
+    <p>Phone: <span id="rPhone"></span></p>
+    <p>Service: <span id="rService"></span></p>
+    <p>Size: <span id="rSize"></span></p>
+    <p>Pages: <span id="rPages"></span></p>
+    <p>Copies: <span id="rCopies"></span></p>
+    <p>Price/page: Rs. <span id="rPrice"></span></p>
+    <hr>
+    <h3>Total: Rs. <span id="rTotal"></span></h3>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

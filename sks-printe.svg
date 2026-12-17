@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#082b57"/>
+      <stop offset=".55" stop-color="#1455a3"/>
+      <stop offset="1" stop-color="#12b8d4"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="204" height="204" rx="46" fill="url(#g)"/>
+  <circle cx="110" cy="91" r="58" fill="#fff" opacity=".96"/>
+  <path d="M70 65h80v22H70zM70 98h80v22H70z" fill="#1455a3"/>
+  <rect x="84" y="132" width="52" height="55" rx="5" fill="#fff"/>
+  <path d="M94 148h32M94 160h32M94 172h23" stroke="#12b8d4" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="155" cy="53" r="13" fill="#ef476f"/>
+  <circle cx="170" cy="72" r="8" fill="#f2b544"/>
+  <text x="110" y="205" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" font-weight="700" fill="#fff">SKS PRINTE</text>
+</svg>
