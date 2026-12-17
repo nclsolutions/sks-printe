@@ -117,15 +117,15 @@ document.querySelector("#registerForm").addEventListener("submit", event => {
   event.preventDefault();
   const name = document.querySelector("#registerName").value.trim();
   const username = document.querySelector("#registerUser").value.trim().toLowerCase();
+  const email = document.querySelector("#registerEmail").value.trim();
   const password = document.querySelector("#registerPassword").value;
-  if (!name || !username || !password) return alert("Please complete all registration fields.");
+  if (!name || !email || !username || !password) return alert("Please complete all registration fields.");
   if (password.length < 4) return alert("Password must be at least 4 characters.");
-  registerLive(name, username, password);
+  registerLive(name, email, username, password);
 });
 
-async function registerLive(name, username, password) {
+async function registerLive(name, email, username, password) {
   if (!sksSupabase) return alert("Live service unavailable.");
-  const email = `${username}@sksprinte.local`;
   const { data, error } = await sksSupabase.auth.signUp({ email, password });
   if (error) return alert(error.message);
   if (!data.user) return alert("Registration requires email confirmation.");
@@ -137,7 +137,7 @@ async function registerLive(name, username, password) {
   if (profileError) return alert(profileError.message);
   alert("Registration successful. Please login.");
   loginScreen.classList.add("show-login");
-  document.querySelector("#loginUser").value = username;
+  document.querySelector("#loginUser").value = email;
   document.querySelector("#loginPassword").value = "";
   document.querySelector("#loginPassword").focus();
 }
@@ -147,15 +147,15 @@ document.querySelector("#showRegisterButton").addEventListener("click", () => lo
 
 document.querySelector("#loginForm").addEventListener("submit", event => {
   event.preventDefault();
-  const username = document.querySelector("#loginUser").value.trim().toLowerCase();
+  const email = document.querySelector("#loginUser").value.trim();
   const password = document.querySelector("#loginPassword").value;
-  loginLive(username, password);
+  loginLive(email, password);
 });
 
-async function loginLive(username, password) {
+async function loginLive(email, password) {
   if (!sksSupabase) return alert("Live service unavailable.");
   const { data, error } = await sksSupabase.auth.signInWithPassword({
-    email: `${username}@sksprinte.local`,
+    email,
     password
   });
   if (error) return alert(error.message);
