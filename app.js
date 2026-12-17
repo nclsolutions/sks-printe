@@ -1,7 +1,7 @@
 const STORAGE_KEY = "sks_printe_jobs";
 const USERS_KEY = "sks_printe_users";
 const WEBSITE_URL = "https://nclsolutions.github.io/ncl-solutions-store/";
-const supabase = window.supabase?.createClient(
+const sksSupabase = window.supabase?.createClient(
   window.SKS_SUPABASE_CONFIG.url,
   window.SKS_SUPABASE_CONFIG.anonKey
 );
@@ -124,12 +124,12 @@ document.querySelector("#registerForm").addEventListener("submit", event => {
 });
 
 async function registerLive(name, username, password) {
-  if (!supabase) return alert("Live service unavailable.");
+  if (!sksSupabase) return alert("Live service unavailable.");
   const email = `${username}@sksprinte.local`;
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await sksSupabase.auth.signUp({ email, password });
   if (error) return alert(error.message);
   if (!data.user) return alert("Registration requires email confirmation.");
-  const { error: profileError } = await supabase.from("profiles").upsert({
+  const { error: profileError } = await sksSupabase.from("profiles").upsert({
     id: data.user.id,
     name,
     username
@@ -153,8 +153,8 @@ document.querySelector("#loginForm").addEventListener("submit", event => {
 });
 
 async function loginLive(username, password) {
-  if (!supabase) return alert("Live service unavailable.");
-  const { data, error } = await supabase.auth.signInWithPassword({
+  if (!sksSupabase) return alert("Live service unavailable.");
+  const { data, error } = await sksSupabase.auth.signInWithPassword({
     email: `${username}@sksprinte.local`,
     password
   });
@@ -191,7 +191,7 @@ document.querySelector("#resetButton").addEventListener("click", () => {
 function deleteJob(jobId) {
   if (!confirm(`Delete job ${jobId}?`)) return;
   saveJobs(getJobs().filter(job => job.id !== jobId));
-  if (supabase) supabase.from("jobs").delete().eq("id", jobId).then(() => loadLiveJobs());
+  if (sksSupabase) sksSupabase.from("jobs").delete().eq("id", jobId).then(() => loadLiveJobs());
   renderHistory();
   renderReport();
 }
@@ -228,9 +228,9 @@ document.querySelector("#jobForm").addEventListener("submit", async event => {
   const jobs = getJobs();
   jobs.push(job);
   saveJobs(jobs);
-  if (supabase) {
-    const user = (await supabase.auth.getUser()).data.user;
-    const { error } = await supabase.from("jobs").insert({
+  if (sksSupabase) {
+    const user = (await sksSupabase.auth.getUser()).data.user;
+    const { error } = await sksSupabase.from("jobs").insert({
       id: job.id,
       customer: job.customer,
       phone: job.phone,
@@ -265,8 +265,8 @@ document.querySelector("#jobForm").addEventListener("submit", async event => {
 });
 
 async function loadLiveJobs() {
-  if (!supabase) return;
-  const { data, error } = await supabase.from("jobs").select("*").order("created_at", { ascending: false });
+  if (!sksSupabase) return;
+  const { data, error } = await sksSupabase.from("jobs").select("*").order("created_at", { ascending: false });
   if (error) {
     console.error(error);
     return;
@@ -290,13 +290,13 @@ async function loadLiveJobs() {
   renderReport();
 }
 
-if (supabase) {
-  supabase.channel("sks-printe-live").on(
+if (sksSupabase) {
+  sksSupabase.channel("sks-printe-live").on(
     "postgres_changes",
     { event: "*", schema: "public", table: "jobs" },
     () => loadLiveJobs()
   ).subscribe();
-  supabase.auth.getSession().then(({ data }) => {
+  sksSupabase.auth.getSession().then(({ data }) => {
     if (data.session) {
       loginScreen.classList.add("hidden");
       app.classList.remove("hidden");
