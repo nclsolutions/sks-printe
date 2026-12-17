@@ -183,7 +183,7 @@ async function registerLive(name, email, username, password) {
   } else {
     localStorage.removeItem("sks_printe_pending_profile");
   }
-  await sksSupabase.auth.signOut();
+  await sksSupabase.auth.signOut({ scope: "local" });
   loginScreen.classList.add("show-login");
   document.querySelector("#loginUser").value = email;
   document.querySelector("#loginPassword").value = "";
@@ -219,7 +219,8 @@ async function loginLive(email, password) {
   await loadLiveJobs();
 }
 
-document.querySelector("#logoutButton").addEventListener("click", () => {
+document.querySelector("#logoutButton").addEventListener("click", async () => {
+  await sksSupabase.auth.signOut({ scope: "local" });
   app.classList.add("hidden");
   loginScreen.classList.remove("hidden");
   loginScreen.classList.add("show-login");
