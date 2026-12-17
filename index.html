@@ -9,6 +9,21 @@
 </head>
 <body>
   <div id="loginScreen" class="login-screen">
+    <form id="registerForm" class="login-card">
+      <h1 class="login-brand"><img src="sks-printe-logo-transparent.png" alt="SKS PRINTE logo"></h1>
+      <p>Create SKS PRINTE account</p>
+      <label>Full name
+        <input id="registerName" autocomplete="name" placeholder="Enter full name" required>
+      </label>
+      <label>Username
+        <input id="registerUser" autocomplete="username" placeholder="Choose username" required>
+      </label>
+      <label>Password
+        <input id="registerPassword" type="password" autocomplete="new-password" placeholder="Choose password" required>
+      </label>
+      <button class="primary" type="submit">Register</button>
+      <button id="showLoginButton" class="text-button" type="button">Already registered? Login</button>
+    </form>
     <form id="loginForm" class="login-card">
       <h1 class="login-brand"><img src="sks-printe-logo-transparent.png" alt="SKS PRINTE logo"></h1>
       <p>Photo Copy Billing System</p>
@@ -19,7 +34,7 @@
         <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter password">
       </label>
       <button class="primary" type="submit">Login</button>
-      <small>Default: admin / admin</small>
+      <button id="showRegisterButton" class="text-button" type="button">Create account</button>
     </form>
   </div>
 

@@ -1,4 +1,5 @@
 const STORAGE_KEY = "sks_printe_jobs";
+const USERS_KEY = "sks_printe_users";
 const WEBSITE_URL = "https://nclsolutions.github.io/ncl-solutions-store/";
 const SERVICE_PRICES = {
   "Black & White Photocopy": 20,
@@ -99,9 +100,43 @@ function normalizedPhone() {
   return digits.startsWith("94") ? digits : `94${digits.replace(/^0/, "")}`;
 }
 
+function getUsers() {
+  try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveUsers(users) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+document.querySelector("#registerForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const name = document.querySelector("#registerName").value.trim();
+  const username = document.querySelector("#registerUser").value.trim().toLowerCase();
+  const password = document.querySelector("#registerPassword").value;
+  if (!name || !username || !password) return alert("Please complete all registration fields.");
+  if (password.length < 4) return alert("Password must be at least 4 characters.");
+  const users = getUsers();
+  if (users.some(user => user.username === username)) return alert("Username already registered.");
+  users.push({ name, username, password });
+  saveUsers(users);
+  alert("Registration successful. Please login.");
+  loginScreen.classList.add("show-login");
+  document.querySelector("#loginUser").value = username;
+  document.querySelector("#loginPassword").value = "";
+  document.querySelector("#loginPassword").focus();
+});
+
+document.querySelector("#showLoginButton").addEventListener("click", () => loginScreen.classList.add("show-login"));
+document.querySelector("#showRegisterButton").addEventListener("click", () => loginScreen.classList.remove("show-login"));
+
 document.querySelector("#loginForm").addEventListener("submit", event => {
   event.preventDefault();
-  if (document.querySelector("#loginUser").value === "admin" && document.querySelector("#loginPassword").value === "admin") {
+  const username = document.querySelector("#loginUser").value.trim().toLowerCase();
+  const password = document.querySelector("#loginPassword").value;
+  const user = getUsers().find(item => item.username === username && item.password === password);
+  if (user) {
+    sessionStorage.setItem("sks_printe_current_user", JSON.stringify(user));
     loginScreen.classList.add("hidden");
     app.classList.remove("hidden");
   } else alert("Invalid username or password.");
@@ -110,8 +145,12 @@ document.querySelector("#loginForm").addEventListener("submit", event => {
 document.querySelector("#logoutButton").addEventListener("click", () => {
   app.classList.add("hidden");
   loginScreen.classList.remove("hidden");
+  loginScreen.classList.add("show-login");
   document.querySelector("#loginPassword").value = "";
+  sessionStorage.removeItem("sks_printe_current_user");
 });
+
+if (getUsers().length) loginScreen.classList.add("show-login");
 
 document.querySelectorAll(".nav-button").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
 document.querySelector("#jobForm").addEventListener("input", calculate);

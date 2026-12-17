@@ -22,6 +22,10 @@ body { margin: 0; font-family: Segoe UI, Arial, sans-serif; background: var(--bg
 .login-card h1 { color: var(--blue); margin: 0; text-align: center; }
 .login-card p { text-align: center; margin-top: 4px; color: #64748b; }
 .login-card small { display: block; text-align: center; margin-top: 12px; color: #64748b; }
+.login-card.text-button, .text-button { width: 100%; border: 0; background: transparent; color: var(--blue); margin-top: 10px; }
+#loginForm { display: none; }
+#loginScreen.show-login #registerForm { display: none; }
+#loginScreen.show-login #loginForm { display: block; }
 
 .app { min-height: 100vh; }
 header { background: linear-gradient(90deg, var(--blue-dark), var(--blue), var(--cyan)); color: white; padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; }
