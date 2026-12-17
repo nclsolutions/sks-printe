@@ -19,8 +19,9 @@ const SERVICE_PRICES = {
   "Colour Photocopy": 40,
   "Colour Printout": 50
 };
-const loginScreen = document.querySelector("#loginScreen");
+const pinScreen = document.querySelector("#pinScreen");
 const app = document.querySelector("#app");
+const APP_PIN = "2580";
 
 function getJobs() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
@@ -112,138 +113,27 @@ function normalizedPhone() {
   return digits.startsWith("94") ? digits : `94${digits.replace(/^0/, "")}`;
 }
 
-function getUsers() {
-  try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; }
-  catch { return []; }
-}
-
-function saveUsers(users) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-document.querySelector("#registerForm").addEventListener("submit", event => {
+document.querySelector("#pinForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const name = document.querySelector("#registerName").value.trim();
-  const username = document.querySelector("#registerUser").value.trim().toLowerCase();
-  const email = document.querySelector("#registerEmail").value.trim();
-  const password = document.querySelector("#registerPassword").value;
-  if (!name || !email || !username || !password) return alert("Please complete all registration fields.");
-  if (password.length < 4) return alert("Password must be at least 4 characters.");
-  registerLive(name, email, username, password);
-});
-
-async function registerLive(name, email, username, password) {
-  const errorBox = document.querySelector("#registerError");
-  errorBox.hidden = true;
-  if (!sksSupabase) {
-    errorBox.textContent = "Live registration service is unavailable.";
-    errorBox.hidden = false;
+  const pinError = document.querySelector("#pinError");
+  pinError.hidden = true;
+  if (document.querySelector("#pinInput").value !== APP_PIN) {
+    pinError.textContent = "Incorrect PIN.";
+    pinError.hidden = false;
     return;
   }
-  const submitButton = document.querySelector("#registerForm button[type='submit']");
-  submitButton.disabled = true;
-  submitButton.textContent = "Registering...";
-  const { data, error } = await sksSupabase.auth.signUp({
-    email,
-    password,
-    options: { emailRedirectTo: location.href }
-  });
-  submitButton.disabled = false;
-  submitButton.textContent = "Register";
-  if (error) {
-    errorBox.textContent = error.status === 429 || error.code === "over_email_send_rate_limit"
-      ? "Too many registration emails. Please wait a few minutes and try again, or use an already verified account."
-      : error.message;
-    errorBox.hidden = false;
-    return;
-  }
-  if (!data.user) {
-    errorBox.textContent = "Registration requires email confirmation.";
-    errorBox.hidden = false;
-    loginScreen.classList.add("show-login");
-    document.querySelector("#loginUser").value = email;
-    document.querySelector("#loginPassword").focus();
-    return;
-  }
-  const { error: profileError } = await sksSupabase.from("profiles").upsert({
-    id: data.user.id,
-    name,
-    username
-  });
-  if (profileError) {
-    if (profileError.code === "42501" || /permission denied/i.test(profileError.message)) {
-      localStorage.setItem("sks_printe_pending_profile", JSON.stringify({ id: data.user.id, name, username }));
-      errorBox.textContent = "Account created. Profile permissions are syncing; please login now.";
-      errorBox.hidden = false;
-    } else {
-      errorBox.textContent = profileError.message;
-      errorBox.hidden = false;
-      return;
-    }
-  } else {
-    localStorage.removeItem("sks_printe_pending_profile");
-  }
-  await sksSupabase.auth.signOut({ scope: "local" });
-  loginScreen.classList.add("show-login");
-  document.querySelector("#loginUser").value = email;
-  document.querySelector("#loginPassword").value = "";
-  document.querySelector("#loginPassword").focus();
-}
-
-document.querySelector("#showLoginButton").addEventListener("click", () => loginScreen.classList.add("show-login"));
-document.querySelector("#showRegisterButton").addEventListener("click", () => loginScreen.classList.remove("show-login"));
-document.querySelector("#forgotPasswordButton").addEventListener("click", async () => {
-  const email = document.querySelector("#loginUser").value.trim().toLowerCase();
-  if (!email) return alert("Enter your registered email first.");
-  const { error } = await sksSupabase.auth.resetPasswordForEmail(email, {
-    redirectTo: location.href.split("?")[0]
-  });
-  alert(error ? error.message : "Password reset email sent. Check your inbox/spam folder.");
-});
-
-document.querySelector("#loginForm").addEventListener("submit", event => {
-  event.preventDefault();
-  const email = document.querySelector("#loginUser").value.trim().toLowerCase();
-  const password = document.querySelector("#loginPassword").value;
-  loginLive(email, password);
-});
-
-async function loginLive(email, password) {
-  if (!sksSupabase) return alert("Live service unavailable.");
-  const { data, error } = await sksSupabase.auth.signInWithPassword({
-    email,
-    password
-  });
-  if (error) {
-    if (error.code === "invalid_credentials") {
-      alert("Invalid login credentials. Check the email/password or use “Forgot password?” to reset.");
-    } else {
-      alert(error.message);
-    }
-    return;
-  }
-  sessionStorage.setItem("sks_printe_current_user", JSON.stringify(data.user));
-  const pendingProfile = JSON.parse(localStorage.getItem("sks_printe_pending_profile") || "null");
-  if (pendingProfile && pendingProfile.id === data.user.id) {
-    const { error: profileError } = await sksSupabase.from("profiles").upsert(pendingProfile);
-    if (profileError && profileError.code !== "42501") alert(profileError.message);
-    if (!profileError) localStorage.removeItem("sks_printe_pending_profile");
-  }
-  loginScreen.classList.add("hidden");
+  pinScreen.classList.add("hidden");
   app.classList.remove("hidden");
+  document.querySelector("#pinInput").value = "";
   await loadLiveJobs();
-}
-
-document.querySelector("#logoutButton").addEventListener("click", async () => {
-  await sksSupabase.auth.signOut({ scope: "local" });
-  app.classList.add("hidden");
-  loginScreen.classList.remove("hidden");
-  loginScreen.classList.add("show-login");
-  document.querySelector("#loginPassword").value = "";
-  sessionStorage.removeItem("sks_printe_current_user");
 });
 
-if (getUsers().length) loginScreen.classList.add("show-login");
+document.querySelector("#lockButton").addEventListener("click", () => {
+  app.classList.add("hidden");
+  pinScreen.classList.remove("hidden");
+  document.querySelector("#pinInput").value = "";
+  document.querySelector("#pinInput").focus();
+});
 
 document.querySelectorAll(".nav-button").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
 document.querySelector("#jobForm").addEventListener("input", calculate);
@@ -366,13 +256,6 @@ if (sksSupabase) {
     { event: "*", schema: "public", table: "jobs" },
     () => loadLiveJobs()
   ).subscribe();
-  sksSupabase.auth.getSession().then(({ data }) => {
-    if (data.session) {
-      loginScreen.classList.add("hidden");
-      app.classList.remove("hidden");
-      loadLiveJobs();
-    }
-  });
 }
 
 document.querySelector("#whatsappButton").addEventListener("click", () => {
